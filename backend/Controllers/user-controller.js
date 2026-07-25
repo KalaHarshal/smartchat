@@ -1,52 +1,39 @@
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
-const { S3Client } = require("@aws-sdk/client-s3");
-const { createPresignedPost } = require("@aws-sdk/s3-presigned-post");
+const cloudinary = require("cloudinary").v2;
 const User = require("../Models/User.js");
 const Conversation = require("../Models/Conversation.js");
 const {
-  AWS_BUCKET_NAME,
-  AWS_SECRET,
-  AWS_ACCESS_KEY
+  CLOUDINARY_CLOUD_NAME,
+  CLOUDINARY_API_KEY,
+  CLOUDINARY_API_SECRET,
 } = require("../secrets.js");
 
-const s3Client = new S3Client({
-  credentials: {
-    accessKeyId: AWS_ACCESS_KEY,
-    secretAccessKey: AWS_SECRET,
-  },
-  region: "ap-south-1",
+cloudinary.config({
+  cloud_name: CLOUDINARY_CLOUD_NAME,
+  api_key: CLOUDINARY_API_KEY,
+  api_secret: CLOUDINARY_API_SECRET,
 });
 
+// Return signature and params for client to upload directly to Cloudinary
 const getPresignedUrl = async (req, res) => {
-
-  const filename = req.query.filename;
-  const filetype = req.query.filetype;
-
-  if (!filename || !filetype) {
-    return res
-      .status(400)
-      .json({ error: "Filename and filetype are required" });
-  }
-
-  if (!filetype.startsWith("image/")) {
-    return res.status(400).json({ error: "Invalid file type" });
-  }
-
-  const userId = req.user.id;
-
   try {
-    const { url, fields } = await createPresignedPost(s3Client, {
-      Bucket: AWS_BUCKET_NAME,
-      Key: `conversa/${userId}/${crypto.randomUUID()}-${filename}`,
-      Conditions: [["content-length-range", 0, 5 * 1024 * 1024]],
-      Fields: {
-        success_action_status: "201",
-      },
-      Expires: 15 * 60,
+    const userId = req.user.id;
+    const timestamp = Math.floor(Date.now() / 1000);
+    // You can include folder/public_id to organize uploads
+    const folder = `smartchat/${userId}`;
+    const paramsToSign = {
+      folder,
+      timestamp,
+    };
+    const signature = cloudinary.utils.api_sign_request(paramsToSign, CLOUDINARY_API_SECRET);
+    return res.status(200).json({
+      cloudName: CLOUDINARY_CLOUD_NAME,
+      apiKey: CLOUDINARY_API_KEY,
+      timestamp,
+      folder,
+      signature,
     });
-
-    return res.status(200).json({ url, fields });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
