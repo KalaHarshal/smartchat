@@ -26,7 +26,7 @@ const spotlights = [
     },
     {
         title: "Personal AI Chatbot",
-        desc: "Chat with your own AI assistant, powered by Gemini.",
+        desc: "Chat with your own AI assistant, powered by OpenAI.",
         icon: Bot,
         side: "right" as const,
         top: "20%",

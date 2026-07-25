@@ -9,11 +9,11 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-%23007ACC.svg?style=flat&logo=typescript&logoColor=white)
 ![Socket.IO](https://img.shields.io/badge/Socket.IO-%23000000.svg?style=flat&logo=socket.io&logoColor=white)
 ![TailwindCSS](https://img.shields.io/badge/TailwindCSS-v4-%2306B6D4.svg?style=flat&logo=tailwindcss&logoColor=white)
-![Amazon S3](https://img.shields.io/badge/Amazon%20S3-FF9900?style=flat&logo=amazons3&logoColor=white)
-![Google Gemini](https://img.shields.io/badge/Google%20Gemini-AI-4285F4?style=flat&logo=google&logoColor=white)
+![Cloudinary](https://img.shields.io/badge/Cloudinary-%23339AF0.svg?style=flat&logo=cloudinary&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI-AI-412991?style=flat&logo=openai&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-%230db7ed.svg?style=flat&logo=docker&logoColor=white)
 
-A full-stack, production-grade real-time chat application built with the MERN stack and Socket.IO. Features include one-on-one messaging, a personalised AI chatbot powered by Google Gemini, image sharing via AWS S3, email verification, email notifications, and a fully responsive dark/light UI built with React 19, TypeScript, Tailwind CSS v4, and shadcn/ui components.
+A full-stack, production-grade real-time chat application built with the MERN stack and Socket.IO. Features include one-on-one messaging, a personalised AI chatbot powered by OpenAI, image sharing via AWS S3, email verification, email notifications, and a fully responsive dark/light UI built with React 19, TypeScript, Tailwind CSS v4, and shadcn/ui components.
 
 </div>
 
@@ -55,7 +55,7 @@ A full-stack, production-grade real-time chat application built with the MERN st
 
 ### Messaging
 - **Real-time one-on-one chat** over Socket.IO
-- **Text and image messages** — images uploaded to S3 with optional caption text
+- **Text and image messages** — images uploaded to Cloudinary with optional caption text
 - **Reply to message** — `replyTo` reference stored per message; displayed as quoted context in the UI
 - **Delete for me** — hard-removes a message from your view only (appended to `hiddenFrom`)
 - **Delete for everyone** — soft-delete sets `softDeleted: true`; message shows as *"This message was deleted"* tombstone for all members
@@ -68,11 +68,11 @@ A full-stack, production-grade real-time chat application built with the MERN st
 
 ### AI Chatbot
 - Every user gets a **personal AI Chatbot** conversation created automatically at registration
-- Powered by **Google Gemini** (via `@google/genai`) with configurable model
+- Powered by **OpenAI** (via `openai`) with configurable model
 - **Streaming responses** — bot replies are streamed chunk-by-chunk over Socket.IO (`bot-chunk`, `bot-done`) so text appears progressively
 - **Context-aware** — last 19 text messages sent as chat history on every request, giving the bot memory of the conversation
 - **Typing indicator** — bot emits `typing` / `stop-typing` while generating
-- **Rollback on error** — if the Gemini stream fails, the user message is deleted and `bot-error` is emitted
+- **Rollback on error** — if the OpenAI stream fails, the user message is deleted and `bot-error` is emitted
 
 ### Email Notifications
 - When a message is received and the recipient is **completely offline** (no open sockets), a branded HTML email is sent with a message preview and a deep-link back to the conversation
@@ -116,8 +116,8 @@ A full-stack, production-grade real-time chat application built with the MERN st
 | **Database** | MongoDB (Mongoose 8) |
 | **Real-time** | Socket.IO 4 (server + client) |
 | **Authentication** | JSON Web Tokens (jsonwebtoken), bcryptjs |
-| **AI** | Google Gemini via `@google/genai` |
-| **File Storage** | AWS S3 (pre-signed POST uploads) |
+| **AI** | OpenAI via `openai` |
+| **File Storage** | Cloudinary (signed direct uploads) |
 | **Email** | Nodemailer (Gmail SMTP) — OTP login, email verification, message notifications |
 | **Containerisation** | Docker, Docker Compose |
 
@@ -219,7 +219,7 @@ Email notification pipeline
 
 AI streaming pipeline
   Browser ──send-message──▶  Server detects isBot member
-          ◀──bot-chunk───── streams Gemini chunks via Socket.IO
+          ◀──bot-chunk───── streams OpenAI chunks via Socket.IO
           ◀──bot-done──────  final saved Message document
 ```
 
@@ -382,9 +382,9 @@ MONGO_DB_NAME=smartchat
 # ── Auth ──────────────────────────────────────────────────────────────────────
 JWT_SECRET=change_me_to_a_long_random_secret
 
-# ── Google Gemini (AI bot) ────────────────────────────────────────────────────
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-3-flash-preview
+# ── OpenAI (AI bot) ──────────────────────────────────────────────────────────
+OPENAI_API_KEY=your_openai_api_key
+OPENAI_MODEL=gpt-4o-mini
 
 # ── Email (Gmail SMTP) ────────────────────────────────────────────────────────
 # Used for: OTP login, email verification, offline message notifications
@@ -394,10 +394,10 @@ PASSWORD=your_gmail_app_password   # use a Gmail App Password, not your account 
 # ── CORS ─────────────────────────────────────────────────────────────────────
 CORS_ORIGIN=*                      # restrict to your frontend origin in production
 
-# ── AWS S3 (profile picture uploads) ─────────────────────────────────────────
-AWS_BUCKET_NAME=your_s3_bucket_name
-AWS_ACCESS_KEY=your_aws_access_key
-AWS_SECRET=your_aws_secret_key
+# ── Cloudinary (profile picture uploads) ───────────────────────────────────
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
 
 # ── App URL (used in email notification deep-links) ───────────────────────────
 FRONTEND_URL=http://localhost:5173
@@ -422,7 +422,7 @@ cd smartchat
 
 # 2. Create your .env from the template
 cp .env.example .env
-# Edit .env — set JWT_SECRET, GEMINI_API_KEY, EMAIL, PASSWORD, AWS_*, etc.
+# Edit .env — set JWT_SECRET, OPENAI_API_KEY, EMAIL, PASSWORD, AWS_*, etc.
 
 # 3. Build and start all three services (mongo + backend + frontend)
 docker compose up --build -d

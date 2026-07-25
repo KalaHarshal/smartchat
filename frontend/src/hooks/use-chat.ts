@@ -13,7 +13,7 @@ export type ReplyToPreview = {
 
 export type Message = {
     _id: string;
-    smartchattionId: string;
+    conversationId: string;
     senderId: string;
     text?: string;
     imageUrl?: string;
@@ -31,7 +31,7 @@ export const useChatProvider = () => {
     const [messageList, setMessageList] = useState<Message[]>([]);
     const [activeChatId, setActiveChatId] = useState<string>("");
 
-    const [typingsmartchattions, setTypingsmartchattions] = useState<
+    const [typingConversations, setTypingConversations] = useState<
         Record<string, boolean>
     >({});
 
@@ -45,8 +45,8 @@ export const useChatProvider = () => {
         setMessageList,
         activeChatId,
         setActiveChatId,
-        typingsmartchattions,
-        setTypingsmartchattions,
+        typingConversations,
+        setTypingConversations,
         isOtherUserTyping,
         setIsOtherUserTyping,
         isChatLoading,

@@ -119,20 +119,21 @@ export default function MessageInput({ conversationId, myId, receiverId, receive
         if (!selectedFile) return
         setUploading(true)
         try {
-            const { url, fields } = await userApi.getPresignedUrl(
-                selectedFile.name,
-                selectedFile.type
-            ) as { url: string; fields: Record<string, string> }
+            // Get Cloudinary signature + params from backend
+            const sig = await userApi.getPresignedUrl(selectedFile.name, selectedFile.type) as { cloudName: string; apiKey: string; timestamp: number; folder: string; signature: string }
 
             const formData = new FormData()
-            Object.entries(fields).forEach(([k, v]) => formData.append(k, v))
-            formData.append("file", selectedFile) // file must be last
+            formData.append("file", selectedFile)
+            formData.append("api_key", sig.apiKey)
+            formData.append("timestamp", String(sig.timestamp))
+            formData.append("signature", sig.signature)
+            formData.append("folder", sig.folder)
 
-            const uploadRes = await fetch(url, { method: "POST", body: formData })
-            if (!uploadRes.ok && uploadRes.status !== 201) throw new Error("Upload failed")
+            const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`, { method: "POST", body: formData })
+            if (!uploadRes.ok) throw new Error("Upload failed")
 
-            // AWS SDK v3 returns the object key as fields.key (lowercase)
-            const imageUrl = `${url}${fields.key}`
+            const json = await uploadRes.json()
+            const imageUrl = json.secure_url || json.url
             const trimmedCaption = caption.trim()
             emitSendMessage({ conversationId, imageUrl, ...(trimmedCaption && { text: trimmedCaption }), replyTo: replyToMessage?._id ?? null })
             onCancelReply?.()

@@ -213,28 +213,28 @@ const UserProfile = () => {
         if (!file.type.startsWith("image/")) { toast.error("Please select an image file"); return }
         setAvatarUploading(true)
         try {
-            const { url, fields } = await userApi.getPresignedUrl(file.name, file.type) as { url: string; fields: Record<string, string> }
+                // Get Cloudinary signature + params from backend
+                const sig = await userApi.getPresignedUrl(file.name, file.type) as { cloudName: string; apiKey: string; timestamp: number; folder: string; signature: string }
 
-            const form = new FormData()
-            Object.entries(fields).forEach(([k, v]) => form.append(k, v))
-            form.append("file", file)
+                const form = new FormData()
+                form.append("file", file)
+                form.append("api_key", sig.apiKey)
+                form.append("timestamp", String(sig.timestamp))
+                form.append("signature", sig.signature)
+                form.append("folder", sig.folder)
 
-            const upload = await fetch(url, { method: "POST", body: form })
-            if (!upload.ok) throw new Error("Upload failed")
+                const upload = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`, { method: "POST", body: form })
+                if (!upload.ok) throw new Error("Upload failed")
 
-            // The S3 presigned-post returns the object URL in a <Location> XML tag
-            const xml = await upload.text()
-            const loc = xml.match(/<Location>(.*?)<\/Location>/)?.[1]
-            if (!loc) throw new Error("Could not parse upload location")
+                const json = await upload.json()
+                const imageUrl = json.secure_url || json.url
 
-            const imageUrl = decodeURIComponent(loc)
-
-            // persist to DB
-            await userApi.updateProfile({ profilePic: imageUrl })
-            setUser({ ...user, profilePic: imageUrl })
-            toast.success("Profile photo updated")
-        } catch (e) {
-            toast.error(e instanceof Error ? e.message : "Upload failed")
+                // persist to DB
+                await userApi.updateProfile({ profilePic: imageUrl })
+                setUser({ ...user, profilePic: imageUrl })
+                toast.success("Profile photo updated")
+            } catch (e) {
+                toast.error(e instanceof Error ? e.message : "Upload failed")
         } finally {
             setAvatarUploading(false)
         }
