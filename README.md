@@ -51,7 +51,7 @@ A full-stack, production-grade real-time chat application built with the MERN st
 ### Profile Management
 - Update name, about text, and profile picture
 - Change password (old password verification required)
-- Profile pictures uploaded directly from the browser to AWS S3 via pre-signed POST URLs (max 5 MB, images only); removal resets to a generated ui-avatars.com URL
+- Profile pictures uploaded directly from the browser to Cloudinary via secure uploads (max 5 MB, images only); removal resets to a generated ui-avatars.com URL
 
 ### Messaging
 - **Real-time one-on-one chat** over Socket.IO
@@ -140,7 +140,7 @@ smartchat/
 │   │   │                              #   sendVerificationOtp, verifyEmail
 │   │   ├── conversation-controller.js # create, list, get, togglePin
 │   │   ├── message-controller.js      # allMessage, delete, bulkHide, star, clear, AI streaming
-│   │   └── user-controller.js         # updateProfile, block, S3 presign, user search,
+│   │   └── user-controller.js         # updateProfile, block, Cloudinary upload, user search,
 │   │                                  #   deleteAccount, getBlockStatus
 │   ├── Models/
 │   │   ├── User.js                    # Full user schema (see Data Models)
@@ -263,7 +263,7 @@ AI streaming pipeline
 | `conversationId` | ObjectId → Conversation | required |
 | `senderId` | ObjectId → User | required |
 | `text` | String | required if no `imageUrl` |
-| `imageUrl` | String | required if no `text`; S3 URL |
+| `imageUrl` | String | required if no `text`; Cloudinary URL |
 | `seenBy` | [{user, seenAt}] | read receipts |
 | `hiddenFrom` | [ObjectId → User] | hard-deleted for these users |
 | `softDeleted` | Boolean | `true` = "deleted" tombstone shown to all |
@@ -315,7 +315,7 @@ All protected routes require the header `auth-token: <JWT>`.
 | `PUT` | `/user/update` | ✅ | Update profile (name, about, profilePic, password, emailNotificationsEnabled) |
 | `GET` | `/user/online-status/:id` | ✅ | Get online status of a user |
 | `GET` | `/user/non-friends` | ✅ | Paginated, searchable, sortable user discovery |
-| `GET` | `/user/presigned-url` | ✅ | Get S3 pre-signed POST URL for image upload |
+| `GET` | `/user/upload-signature` | ✅ | Get a signed Cloudinary upload signature for image upload |
 | `POST` | `/user/block/:id` | ✅ | Block a user |
 | `DELETE` | `/user/block/:id` | ✅ | Unblock a user |
 | `GET` | `/user/block-status/:id` | ✅ | Get mutual block status between current user and target |
@@ -422,7 +422,8 @@ cd smartchat
 
 # 2. Create your .env from the template
 cp .env.example .env
-# Edit .env — set JWT_SECRET, OPENAI_API_KEY, EMAIL, PASSWORD, AWS_*, etc.
+# Edit .env — set JWT_SECRET, OPENAI_API_KEY, EMAIL, PASSWORD,
+# CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET, etc.
 
 # 3. Build and start all three services (mongo + backend + frontend)
 docker compose up --build -d
@@ -487,7 +488,7 @@ npm run dev            # Vite dev server — listens on :5173
 - **Block enforcement** — the server checks block status before processing every `send-message` event; a blocked sender receives `message-blocked` instead
 - **Conversation membership** — every `join-chat` and `send-message` handler verifies the authenticated user is a member of the target conversation
 - **Email verification gate** — the `DashboardLayout` component redirects unverified users to `/verify-email` before they can access any chat functionality; bot accounts are pre-verified at creation
-- **S3 pre-signed uploads** — the client never receives AWS credentials; uploads go directly to S3 through a short-lived pre-signed POST URL generated server-side
+- **Cloudinary secure uploads** — the client never receives the Cloudinary API secret; uploads go directly to Cloudinary using a short-lived, server-generated upload signature
 - **Non-root Docker user** — the backend container runs as an unprivileged `appuser`
 - **Account anonymisation** — deleted accounts have credentials wiped and PII replaced with generic values; the document is retained (flagged `isDeleted: true`) to preserve conversation context for other participants
 
@@ -519,4 +520,3 @@ MIT — see the [LICENSE](LICENSE) file for details.
 ## About the Author
 
 Built by **Harshal Kala**
-
