@@ -48,7 +48,7 @@ app.use(
 // CORS
 app.use(
   cors({
-    origin: env.CLIENT_URL,
+    origin: env.CORS_ORIGIN,
     credentials: true,
   })
 );

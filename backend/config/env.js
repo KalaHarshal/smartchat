@@ -6,7 +6,7 @@ module.exports = cleanEnv(process.env, {
   NODE_ENV: str({ default: "development" }),
   LOG_LEVEL: str({ default: "info" }),
 
-  CLIENT_URL: str(),
+  CORS_ORIGIN: str({ default: "*" }),
 
   MONGO_URI: str(),
   MONGO_DB_NAME: str(),
@@ -16,10 +16,12 @@ module.exports = cleanEnv(process.env, {
   OPENAI_API_KEY: str(),
   OPENAI_MODEL: str({ default: "gpt-4o-mini" }),
 
-  EMAIL_USER: str(),
-  EMAIL_PASS: str(),
+  EMAIL: str(),
+  PASSWORD: str(),
 
   CLOUDINARY_CLOUD_NAME: str(),
   CLOUDINARY_API_KEY: str(),
   CLOUDINARY_API_SECRET: str(),
+
+  FRONTEND_URL: str(),
 });
