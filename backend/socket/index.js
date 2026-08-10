@@ -13,7 +13,7 @@ const userSocketMap = new Map();
 const initSocket = (server) => {
   io = new Server(server, {
     cors: {
-      origin: env.CLIENT_URL,
+      origin: env.CORS_ORIGIN,
       methods: ["GET", "POST"],
       credentials: true,
     },
