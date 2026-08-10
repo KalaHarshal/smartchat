@@ -12,7 +12,7 @@ const PASSWORD = process.env.PASSWORD;
 const CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME;
 const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY;
 const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET;
-const FRONTEND_URL = process.env.FRONTEND_URL || "https://smartchat-chatting.netlify.app";
+const FRONTEND_URL = process.env.FRONTEND_URL;
 
 module.exports = {
   CORS_ORIGIN,
