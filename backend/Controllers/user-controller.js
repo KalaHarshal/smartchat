@@ -16,7 +16,7 @@ cloudinary.config({
 });
 
 // Return signature and params for client to upload directly to Cloudinary
-const getPresignedUrl = async (req, res) => {
+const getUploadSignature = async (req, res) => {
   try {
     const userId = req.user.id;
     const timestamp = Math.floor(Date.now() / 1000);
@@ -126,7 +126,7 @@ const getNonFriendsList = async (req, res) => {
     // Base filter: not in any conversation + not a bot
     const baseFilter = {
       _id: { $nin: excludedIds },
-      email: { $not: /bot$/ },
+      isBot: { $ne: true },
     };
 
     // Search filter
@@ -252,4 +252,4 @@ const deleteAccount = async (req, res) => {
   }
 };
 
-module.exports = { getPresignedUrl, getOnlineStatus, getNonFriendsList, updateprofile, blockUser, unblockUser, getBlockStatus, deleteAccount };
+module.exports = { getUploadSignature, getOnlineStatus, getNonFriendsList, updateprofile, blockUser, unblockUser, getBlockStatus, deleteAccount };

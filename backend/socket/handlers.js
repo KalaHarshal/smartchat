@@ -91,7 +91,7 @@ module.exports = (io, socket, userSocketMap) => {
           hiddenFrom: { $ne: currentUserId },
           "seenBy.user": { $ne: currentUserId },
         },
-        { $push: { seenBy: { user: currentUserId, seenAt } } }
+        { $addToSet: { seenBy: { user: currentUserId, seenAt } } }
       );
 
       // Notify the sender(s) in this room that their messages were seen

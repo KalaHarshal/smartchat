@@ -1,7 +1,37 @@
+# Dependencies
 node_modules
+
+# Environment
 .env
-npm-debug.log*
+.env.*
+
+# Git
 .git
-.gitignore
+.github
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode
+.idea
+
+# Coverage
+coverage
+
+# Temporary
+tmp
+temp
+
+# Docker
+Dockerfile
+docker-compose.yml
+
+# Documentation
 README.md
-scripts/

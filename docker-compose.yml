@@ -1,15 +1,21 @@
-services:
+version: "3.9"
 
-  # ── MongoDB ──────────────────────────────────────────────────────────────
+services:
   mongo:
-    image: mongo:7
-    ports:
-      - "27019:27017" # Expose on 27019 to avoid conflicts with local MongoDB
+    image: mongo:8
+    container_name: smartchat-mongodb
+
     restart: unless-stopped
-    volumes:
-      - mongo_data:/data/db
+
+    ports:
+      - "27019:27017"
+
     environment:
       MONGO_INITDB_DATABASE: ${MONGO_DB_NAME}
+
+    volumes:
+      - mongo_data:/data/db
+
     healthcheck:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
@@ -17,33 +23,58 @@ services:
       retries: 5
       start_period: 20s
 
-  # ── Backend (Node / Express) ─────────────────────────────────────────────
+    networks:
+      - smartchat
+
   backend:
+    container_name: smartchat-backend
+
     build:
       context: ./backend
+      dockerfile: Dockerfile
+
     restart: unless-stopped
+
     ports:
       - "5500:5500"
-    env_file: ./.env           # load all vars from root .env
+
+    env_file:
+      - ./.env
+
     environment:
-      # Override MONGO_URI so the backend reaches the mongo service, not localhost
-      MONGO_URI: mongodb://mongo:27017/
+      MONGO_URI: mongodb://mongo:27017/${MONGO_DB_NAME}
+
     depends_on:
       mongo:
         condition: service_healthy
 
-  # ── Frontend (Vite build → nginx) ─────────────────────────────────────────
+    networks:
+      - smartchat
+
   frontend:
+    container_name: smartchat-frontend
+
     build:
       context: ./frontend
+      dockerfile: Dockerfile
+
       args:
-        # VITE_API_URL is baked into the JS bundle at build time
         VITE_API_URL: ${VITE_API_URL}
+
     restart: unless-stopped
+
     ports:
-      - "80:80"
+      - "3000:80"
+
     depends_on:
       - backend
 
+    networks:
+      - smartchat
+
 volumes:
   mongo_data:
+
+networks:
+  smartchat:
+    driver: bridge
