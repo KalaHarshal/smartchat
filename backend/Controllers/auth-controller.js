@@ -1,27 +1,11 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
 const User = require("../Models/User.js");
 const Conversation = require("../Models/Conversation.js");
 const env = require("../config/env.js");
 
-// Transporter configured for Port 587 + STARTTLS to bypass cloud SMTP blocks
-const mailTransporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 587,
-  secure: false, // Must be false for port 587
-  auth: {
-    user: env.EMAIL,
-    pass: env.PASSWORD, // Must be Google 16-character App Password
-  },
-  tls: {
-    rejectUnauthorized: false,
-    ciphers: "SSLv3",
-  },
-  connectionTimeout: 20000, // 20 seconds timeout
-  greetingTimeout: 20000,
-  socketTimeout: 20000,
-});
+const resend = new Resend(env.RESEND_API_KEY);
 
 const register = async (req, res) => {
   let newUser = null;
@@ -30,16 +14,12 @@ const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
     if (!name || !email || !password) {
-      return res.status(400).json({
-        error: "Please fill all the fields",
-      });
+      return res.status(400).json({ error: "Please fill all the fields" });
     }
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      return res.status(400).json({
-        error: "User already exists",
-      });
+      return res.status(400).json({ error: "User already exists" });
     }
 
     const imageUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random&bold=true`;
@@ -74,12 +54,7 @@ const register = async (req, res) => {
       ],
     });
 
-    const data = {
-      user: {
-        id: newUser.id,
-      },
-    };
-
+    const data = { user: { id: newUser.id } };
     const authtoken = jwt.sign(data, env.JWT_SECRET, { expiresIn: "7d" });
     res.json({ authtoken });
   } catch (error) {
@@ -99,25 +74,18 @@ const login = async (req, res) => {
     const { email, password, otp } = req.body;
 
     if (!email || (!password && !otp)) {
-      return res.status(400).json({
-        error: "Please fill all the fields",
-      });
+      return res.status(400).json({ error: "Please fill all the fields" });
     }
 
     const user = await User.findOne({ email });
-
     if (!user) {
-      return res.status(400).json({
-        error: "Invalid Credentials",
-      });
+      return res.status(400).json({ error: "Invalid Credentials" });
     }
 
     if (otp) {
       const isValidOtp = await bcrypt.compare(otp.toString(), user.otp.toString());
       if (!isValidOtp) {
-        return res.status(400).json({
-          error: "Invalid otp",
-        });
+        return res.status(400).json({ error: "Invalid otp" });
       }
       if (!user.otpExpiry || user.otpExpiry < new Date()) {
         return res.status(400).json({ error: "OTP expired" });
@@ -127,18 +95,11 @@ const login = async (req, res) => {
     } else {
       const passwordCompare = await bcrypt.compare(password, user.password);
       if (!passwordCompare) {
-        return res.status(400).json({
-          error: "Invalid Credentials",
-        });
+        return res.status(400).json({ error: "Invalid Credentials" });
       }
     }
 
-    const data = {
-      user: {
-        id: user.id,
-      },
-    };
-
+    const data = { user: { id: user.id } };
     const authtoken = jwt.sign(data, env.JWT_SECRET, { expiresIn: "7d" });
 
     res.json({
@@ -174,35 +135,29 @@ const sendotp = async (req, res) => {
     if (!user) {
       return res.status(400).json({ error: "User not found" });
     }
+
     const otp = Math.floor(100000 + Math.random() * 900000);
     const salt = await bcrypt.genSalt(10);
     const hashedOtp = await bcrypt.hash(otp.toString(), salt);
     user.otp = hashedOtp;
-    user.otpExpiry = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+    user.otpExpiry = new Date(Date.now() + 5 * 60 * 1000);
     await user.save();
 
-    const mailDetails = {
-      from: `"SmartChat" <${env.EMAIL}>`,
+    await resend.emails.send({
+      from: "SmartChat <onboarding@resend.dev>", // Default testing sender
       to: email,
       subject: `Your SmartChat Login OTP - ${otp}`,
       html: `
-        <div style="font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f4;">
-          <div style="max-width: 500px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px;">
-            <h2 style="color: #6366f1; text-align: center;">SmartChat Login OTP</h2>
-            <p>Your one-time password for logging in is:</p>
-            <div style="text-align: center; margin: 20px 0;">
-              <span style="font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #6366f1; background: #e0e7ff; padding: 10px 20px; border-radius: 5px;">${otp}</span>
-            </div>
-            <p style="color: #666; font-size: 12px;">This code is valid for 5 minutes. Do not share it with anyone.</p>
-          </div>
+        <div style="font-family: Arial, sans-serif; padding: 20px;">
+          <h2>Your OTP for SmartChat login is: <strong>${otp}</strong></h2>
+          <p>This code is valid for 5 minutes.</p>
         </div>
       `,
-    };
+    });
 
-    await mailTransporter.sendMail(mailDetails);
     return res.status(200).json({ message: "OTP sent" });
   } catch (error) {
-    console.error("Mail error (sendotp):", error);
+    console.error("Resend error (sendotp):", error);
     res.status(500).json({ error: "Failed to send OTP", details: error.message });
   }
 };
@@ -218,32 +173,25 @@ const sendVerificationOtp = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedOtp = await bcrypt.hash(otp.toString(), salt);
     user.otp = hashedOtp;
-    user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
     await user.save();
 
-    const mailDetails = {
-      from: `"SmartChat" <${env.EMAIL}>`,
+    await resend.emails.send({
+      from: "SmartChat <onboarding@resend.dev>",
       to: user.email,
       subject: `Verify your SmartChat email – OTP: ${otp}`,
       html: `
-        <div style="font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f4;">
-          <div style="max-width: 500px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px;">
-            <h2 style="color: #6366f1; text-align: center;">SmartChat Email Verification</h2>
-            <p>Hello ${user.name},</p>
-            <p>Please use the code below to verify your email address:</p>
-            <div style="text-align: center; margin: 20px 0;">
-              <span style="font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #6366f1; background: #e0e7ff; padding: 10px 20px; border-radius: 5px;">${otp}</span>
-            </div>
-            <p style="color: #666; font-size: 12px;">This code is valid for 10 minutes. Do not share it with anyone.</p>
-          </div>
+        <div style="font-family: Arial, sans-serif; padding: 20px;">
+          <h2>Hello ${user.name},</h2>
+          <p>Your email verification code is: <strong>${otp}</strong></p>
+          <p>This code is valid for 10 minutes.</p>
         </div>
       `,
-    };
+    });
 
-    await mailTransporter.sendMail(mailDetails);
     return res.status(200).json({ message: "Verification OTP sent" });
   } catch (error) {
-    console.error("Mail error (sendVerificationOtp):", error);
+    console.error("Resend error (sendVerificationOtp):", error);
     res.status(500).json({ error: "Failed to send verification OTP", details: error.message });
   }
 };
