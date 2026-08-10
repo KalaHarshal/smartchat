@@ -7,6 +7,7 @@ module.exports = cleanEnv(process.env, {
   LOG_LEVEL: str({ default: "info" }),
 
   FRONTEND_URL: str(),
+  CORS_ORIGIN: str({ default: "http://localhost:5173" }),
 
   MONGO_URI: str(),
   MONGO_DB_NAME: str(),

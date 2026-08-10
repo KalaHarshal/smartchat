@@ -29,29 +29,41 @@ app.use(
   })
 );
 
-// Security Headers
-app.use(helmet());
+// Security Headers (configured to allow cross-origin assets like Cloudinary images)
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
 
 // Response Compression
 app.use(compression());
 
-// Rate Limiting
-app.use(
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 100,
-    standardHeaders: true,
-    legacyHeaders: false,
-  })
-);
-
-// CORS
+// CORS Configuration
 app.use(
   cors({
     origin: env.CORS_ORIGIN,
     credentials: true,
   })
 );
+
+// Rate Limiter for Authentication / Sensitive endpoints
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 30, // Limit each IP to 30 requests per windowMs
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// General API Rate Limiter
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 500, // High enough limit so polling/chatting isn't blocked
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.use(apiLimiter);
 
 // Body Parser
 app.use(
@@ -89,7 +101,7 @@ app.get("/", (req, res) => {
   res.send("🚀 SmartChat Backend is running");
 });
 
-app.use("/auth", require("./Routes/auth-routes"));
+app.use("/auth", authLimiter, require("./Routes/auth-routes"));
 app.use("/user", require("./Routes/user-routes"));
 app.use("/message", require("./Routes/message-routes"));
 app.use("/conversation", require("./Routes/conversation-routes"));
