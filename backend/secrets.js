@@ -1,7 +1,7 @@
 const env = require("./config/env");
 
 module.exports = {
-  CORS_ORIGIN: env.CORS_ORIGIN,
+  CORS_ORIGIN: env.FRONTEND_URL,
 
   MONGO_URI: env.MONGO_URI,
   MONGO_DB_NAME: env.MONGO_DB_NAME,

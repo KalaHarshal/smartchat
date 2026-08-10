@@ -6,7 +6,7 @@ module.exports = cleanEnv(process.env, {
   NODE_ENV: str({ default: "development" }),
   LOG_LEVEL: str({ default: "info" }),
 
-  CORS_ORIGIN: str({ default: "*" }),
+  FRONTEND_URL: str(),
 
   MONGO_URI: str(),
   MONGO_DB_NAME: str(),
@@ -22,6 +22,4 @@ module.exports = cleanEnv(process.env, {
   CLOUDINARY_CLOUD_NAME: str(),
   CLOUDINARY_API_KEY: str(),
   CLOUDINARY_API_SECRET: str(),
-
-  FRONTEND_URL: str(),
 });
